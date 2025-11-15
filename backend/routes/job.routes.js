@@ -7,6 +7,7 @@ import {
   updateJob,
   deleteJob,
   updateJobStatus,
+  filterApplicationsByJobType,
 } from "../controllers/job.controller.js";
 import upload from "../utils/multer.js";
 
@@ -29,5 +30,7 @@ router.delete("/:id", deleteJob);
 
 // Update job status
 router.patch("/:id/status", updateJobStatus);
+
+router.get("/filter-by-jobtype", filterApplicationsByJobType);
 
 export default router;

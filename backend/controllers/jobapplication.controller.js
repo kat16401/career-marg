@@ -152,3 +152,38 @@ export const getApplicationsByRecruiterId = async (req, res) => {
     res.status(500).json({ message: "Internal server error" });
   }
 };
+
+export const filterUserAndApplications = async (req, res) => {
+  try {
+    const { workType, jobType } = req.query;
+
+    let query = {};
+
+    // Build nested query filters for populated jobId fields
+    if (workType) query["jobId.workType"] = workType;
+    if (jobType) query["jobId.jobType"] = jobType;
+
+    // Populate jobId first, then filter by nested fields
+    const applications = await Application.find()
+      .populate({
+        path: "jobId",
+        match: {
+          ...(workType && { workType }),
+          ...(jobType && { jobType }),
+        },
+      })
+      .sort({ createdAt: -1 });
+
+    // Filter out applications where jobId was null after populate (no match)
+    const filteredApplications = applications.filter(
+      (app) => app.jobId !== null
+    );
+
+    res.status(200).json(filteredApplications);
+  } catch (error) {
+    console.error("Error filtering applications:", error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+

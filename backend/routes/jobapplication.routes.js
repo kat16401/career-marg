@@ -4,7 +4,8 @@ import {
   getApplicationsByUserId,
   getAllApplications,
   deleteApplication,
-  getApplicationsByRecruiterId, // Add this import
+  getApplicationsByRecruiterId,
+  filterUserAndApplications, // Add this import
 } from "../controllers/jobapplication.controller.js";
 import uploadPDF from "../utils/uploadPDF.js";
 
@@ -24,5 +25,11 @@ router.get("/", getAllApplications);
 
 // Delete application
 router.delete("/:id", deleteApplication);
+
+// filter applications by jobId and recruiterId
+router.get("/filter-by", filterUserAndApplications);
+
+// filter application by JobType
+// router.get("/filter-by-jobtype", filterApplicationsByJobType);
 
 export default router;

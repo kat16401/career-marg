@@ -1,6 +1,7 @@
 import Job from "../models/job.model.js";
 import fs from "fs";
 import path from "path";
+import Application from "../models/jobapplication.model.js";
 
 export const createJob = async (req, res) => {
   try {
@@ -185,5 +186,30 @@ export const updateJobStatus = async (req, res) => {
   } catch (error) {
     console.error("Error updating job status:", error);
     res.status(500).json({ success: false, message: "Internal server error" });
+  }
+};
+
+export const filterApplicationsByJobType = async (req, res) => {
+  try {
+    const { jobType } = req.query;
+    console.log("Filter parameter:", { jobType });
+
+    // Fetch applications and populate jobId with jobType filter
+    const applications = await Application.find()
+      .populate({
+        path: "jobId", // this references the Job model
+        match: jobType ? { jobType } : {}, // filter only by jobType
+      })
+      .sort({ createdAt: -1 });
+
+    // Filter out applications where jobId didn't match (null after populate)
+    const filteredApplications = applications.filter(
+      (app) => app.jobId !== null
+    );
+
+    res.status(200).json(filteredApplications);
+  } catch (error) {
+    console.error("Error filtering applications by jobType:", error);
+    res.status(500).json({ message: "Internal server error" });
   }
 };
