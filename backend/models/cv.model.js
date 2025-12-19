@@ -11,6 +11,10 @@ const cvSchema = new mongoose.Schema(
       enum: ["modern", "classic", "creative"],
       default: "modern",
     },
+    cvName: {
+      type: String,
+      default: "My CV",
+    },
     personalInfo: {
       name: { type: String, required: true },
       title: String,

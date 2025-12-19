@@ -89,7 +89,7 @@ export default function UsersPage() {
 
         const data = await response.json();
         if (data.success) {
-          toast.success("User deleted successfully");
+          toast.success("User deleted successfully", { type: "success" });
           fetchUsers(); // Refresh the list
         } else {
           toast.error(data.message || "Failed to delete user");
@@ -221,13 +221,12 @@ export default function UsersPage() {
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span
                           className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
-                          ${
-                            user.role === "admin"
+                          ${user.role === "admin"
                               ? "bg-purple-100 text-purple-800"
                               : user.role === "recruiter"
-                              ? "bg-blue-100 text-blue-800"
-                              : "bg-green-100 text-green-800"
-                          }`}
+                                ? "bg-blue-100 text-blue-800"
+                                : "bg-green-100 text-green-800"
+                            }`}
                         >
                           {user.role || "user"}
                         </span>
@@ -235,11 +234,10 @@ export default function UsersPage() {
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span
                           className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full 
-                          ${
-                            user.openToWork
+                          ${user.openToWork
                               ? "bg-green-100 text-green-800"
                               : "bg-gray-100 text-gray-800"
-                          }`}
+                            }`}
                         >
                           {user.openToWork ? "Open to Work" : "Not Available"}
                         </span>

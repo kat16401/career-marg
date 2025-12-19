@@ -15,6 +15,9 @@ import axios from "axios";
 const CVBuilder = () => {
   const [userId, setUserId] = useState(null);
   const [selectedFormat, setSelectedFormat] = useState("modern");
+  const [cvId, setCvId] = useState(null); // Track current CV ID
+  const [cvName, setCvName] = useState("My CV"); // Track CV Name
+  const [allCVs, setAllCVs] = useState([]); // List of all user's CVs
   const [cvData, setCvData] = useState({
     personalInfo: {
       name: "",
@@ -36,30 +39,58 @@ const CVBuilder = () => {
     const storedUserId = localStorage.getItem("UUID");
     if (storedUserId) {
       setUserId(storedUserId);
-      fetchCV(storedUserId);
+      fetchAllCVs(storedUserId);
     }
   }, []);
 
-  const fetchCV = async (id) => {
+  const fetchAllCVs = async (id) => {
     try {
-      const response = await axios.get(
-        `http://localhost:9000/api/user/cv/${id}`
-      );
-      if (response.data.success) {
-        const { personalInfo, experience, education, skills, certifications, format } = response.data.data;
-        setCvData({
-          personalInfo: personalInfo || {},
-          experience: experience && experience.length ? experience : [{ company: "", position: "", duration: "", description: "" }],
-          education: education && education.length ? education : [{ institution: "", degree: "", year: "", details: "" }],
-          skills: skills && skills.length ? skills : [""],
-          certifications: certifications && certifications.length ? certifications : [""],
-        });
-        if (format) setSelectedFormat(format);
+      const response = await axios.get(`http://localhost:9000/api/user/all/${id}`);
+      if (response.data.success && response.data.data.length > 0) {
+        setAllCVs(response.data.data);
+        // Load the most recent one by default
+        loadCV(response.data.data[0]);
+      } else {
+        // No CVs, try fetching profile for auto-fill
+        fetchUserProfile(id);
       }
     } catch (error) {
-      console.log("No existing CV found, fetching user profile...");
-      fetchUserProfile(id);
+      console.error("Error fetching CVs:", error);
     }
+  };
+
+  const loadCV = (cv) => {
+    setCvId(cv._id);
+    setCvName(cv.cvName || "My CV");
+    setSelectedFormat(cv.format || "modern");
+    setCvData({
+      personalInfo: cv.personalInfo || {},
+      experience: cv.experience && cv.experience.length ? cv.experience : [{ company: "", position: "", duration: "", description: "" }],
+      education: cv.education && cv.education.length ? cv.education : [{ institution: "", degree: "", year: "", details: "" }],
+      skills: cv.skills && cv.skills.length ? cv.skills : [""],
+      certifications: cv.certifications && cv.certifications.length ? cv.certifications : [""],
+    });
+  };
+
+  const createNewCV = () => {
+    setCvId(null);
+    setCvName("New CV");
+    setSelectedFormat("modern");
+    // Reset form, but maybe keep personal info? Let's reset but re-fetch profile if needed or just keep current personal info text
+    // Better to clear or keep basic info. Let's keep basic info.
+    setCvData(prev => ({
+      ...prev,
+      experience: [{ company: "", position: "", duration: "", description: "" }],
+      education: [{ institution: "", degree: "", year: "", details: "" }],
+      skills: [""],
+      certifications: [""],
+    }));
+    if (userId) fetchUserProfile(userId); // Re-fetch to ensure fresh start with profile data
+  };
+
+  // Deprecated single fetch in favor of list fetch, but keeping helper if needed
+  const fetchCV = async (id) => {
+    // ... (replaced by fetchAllCVs logic mostly)
   };
 
   const fetchUserProfile = async (id) => {
@@ -125,6 +156,8 @@ const CVBuilder = () => {
     try {
       const payload = {
         userId,
+        cvId, // Pass current CV ID for updates
+        cvName, // Pass Name
         format: selectedFormat,
         personalInfo: cvData.personalInfo,
         experience: cvData.experience,
@@ -144,10 +177,12 @@ const CVBuilder = () => {
       );
 
       console.log("CV saved:", res.data);
-      alert("CV submitted successfully");
+      alert("CV saved successfully");
+      // Refresh list
+      fetchAllCVs(userId);
     } catch (error) {
       console.error(error);
-      alert("Failed to submit CV");
+      alert("Failed to save CV");
     }
   };
 

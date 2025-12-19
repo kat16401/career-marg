@@ -28,6 +28,7 @@ const JobApplicants = () => {
     sortBy: "newest",
   });
   const [selectedCV, setSelectedCV] = useState(null);
+  const [expandedApplicant, setExpandedApplicant] = useState(null);
 
   useEffect(() => {
     fetchApplicants();

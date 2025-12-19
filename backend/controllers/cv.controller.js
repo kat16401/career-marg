@@ -1,9 +1,11 @@
 import CV from "../models/cv.model.js";
 
-const saveCV = async (req, res) => {
+export const saveCV = async (req, res) => {
   try {
     const {
       userId,
+      cvId, // ID of the specific CV to update (optional)
+      cvName,
       format,
       personalInfo,
       experience,
@@ -12,7 +14,6 @@ const saveCV = async (req, res) => {
       certifications,
     } = req.body;
 
-    // 🔴 Required validations
     if (!userId) {
       return res.status(400).json({
         success: false,
@@ -27,11 +28,15 @@ const saveCV = async (req, res) => {
       });
     }
 
-    // 🔍 Check existing CV
-    let cv = await CV.findOne({ userId });
+    let cv;
+    if (cvId) {
+      // Update specific CV
+      cv = await CV.findOne({ _id: cvId, userId });
+    }
 
     if (cv) {
       // ✅ UPDATE EXISTING CV
+      cv.cvName = cvName ?? cv.cvName;
       cv.format = format ?? cv.format;
       cv.personalInfo = personalInfo;
       cv.experience = experience;
@@ -51,6 +56,7 @@ const saveCV = async (req, res) => {
       // ➕ CREATE NEW CV
       const newCV = await CV.create({
         userId,
+        cvName: cvName || "My CV",
         format,
         personalInfo,
         experience,
@@ -78,7 +84,8 @@ const saveCV = async (req, res) => {
 export const getCV = async (req, res) => {
   try {
     const { userId } = req.params;
-    const cv = await CV.findOne({ userId });
+    // Get the most recently updated CV by default
+    const cv = await CV.findOne({ userId }).sort({ updatedAt: -1 });
 
     if (!cv) {
       return res.status(404).json({ success: false, message: "CV not found" });
@@ -91,7 +98,19 @@ export const getCV = async (req, res) => {
   }
 };
 
+export const getAllCVs = async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const cvs = await CV.find({ userId }).sort({ updatedAt: -1 });
+    res.status(200).json({ success: true, data: cvs });
+  } catch (error) {
+    console.error("Get All CVs Error:", error);
+    res.status(500).json({ success: false, message: "Failed to fetch CVs" });
+  }
+};
+
 export default {
   saveCV,
   getCV,
+  getAllCVs,
 };

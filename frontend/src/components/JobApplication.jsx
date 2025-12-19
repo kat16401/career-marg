@@ -21,22 +21,67 @@ const JobApplication = () => {
   });
   const [fileName, setFileName] = useState("");
   const [savedCV, setSavedCV] = useState(null);
+  const [savedCVList, setSavedCVList] = useState([]); // List of all CVs
   const [useSavedCV, setUseSavedCV] = useState(false);
+
+  // Simple keyword matching algorithm
+  const calculateMatchScore = (cv, job) => {
+    if (!job || !cv) return 0;
+
+    const jobText = `${job.title} ${job.description} ${job.requirements}`.toLowerCase();
+    const jobTokens = jobText.split(/\W+/).filter(t => t.length > 2);
+    const uniqueJobTokens = [...new Set(jobTokens)];
+
+    let matchCount = 0;
+
+    // Check Skills
+    if (cv.skills) {
+      cv.skills.forEach(skill => {
+        if (jobText.includes(skill.toLowerCase())) matchCount += 2; // Skills weight more
+      });
+    }
+
+    // Check Experience
+    if (cv.experience) {
+      const expText = cv.experience.map(e => `${e.position} ${e.description}`).join(" ").toLowerCase();
+      uniqueJobTokens.forEach(token => {
+        if (expText.includes(token)) matchCount += 1;
+      });
+    }
+
+    // Normalize to 0-100 (rough approximation)
+    const maxScore = uniqueJobTokens.length * 2; // rough max potential
+    let percentage = Math.round((matchCount / maxScore) * 100);
+    return Math.min(percentage, 100); // Cap at 100
+  };
 
   useEffect(() => {
     // Get userId from localStorage
     const storedUserId = localStorage.getItem("UUID");
     if (storedUserId) {
       setUserId(storedUserId);
-      // Fetch Saved CV
-      fetch(`http://localhost:9000/api/user/cv/${storedUserId}`)
+      // Fetch ALL Saved CVs
+      fetch(`http://localhost:9000/api/user/all/${storedUserId}`)
         .then((res) => res.json())
         .then((data) => {
-          if (data.success && data.data) {
-            setSavedCV(data.data);
+          if (data.success && data.data && data.data.length > 0) {
+            const allCVs = data.data;
+            setSavedCVList(allCVs);
+
+            // Calculate best match
+            const cvsWithScore = allCVs.map(cv => {
+              const score = calculateMatchScore(cv, job);
+              return { ...cv, score };
+            });
+
+            // Sort by score desc
+            cvsWithScore.sort((a, b) => b.score - a.score);
+
+            setSavedCV(cvsWithScore[0]); // Default to best match
+            setUseSavedCV(true);
           }
         })
-        .catch((err) => console.log("Error fetching CV", err));
+        .catch((err) => console.log("Error fetching CVs", err));
     } else {
       // Redirect to login if no userId found
       navigate("/login", { state: { returnUrl: location.pathname } });
@@ -47,6 +92,8 @@ const JobApplication = () => {
       navigate("/jobseeker-dashboard");
     }
   }, [navigate, location, job]);
+
+
 
   const handleFileChange = (e) => {
     const file = e.target.files[0];
@@ -266,11 +313,35 @@ const JobApplication = () => {
               </div>
 
               {useSavedCV && savedCV ? (
-                <div className="p-3 border-2 border-green-200 bg-green-50 rounded-lg flex items-center text-green-700">
-                  <FileText className="w-5 h-5 mr-2" />
-                  <span>
-                    Using Saved CV: {savedCV.personalInfo?.title || "My CV"}
-                  </span>
+                <div className="p-3 border-2 border-green-200 bg-green-50 rounded-lg flex flex-col gap-2 text-green-700">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center">
+                      <FileText className="w-5 h-5 mr-2" />
+                      <span>
+                        Using: {savedCV.cvName || savedCV.personalInfo?.title || "My CV"}
+                      </span>
+                    </div>
+                    {savedCV.score !== undefined && (
+                      <span className="text-xs font-bold bg-green-200 px-2 py-1 rounded-full">{savedCV.score}% Match</span>
+                    )}
+                  </div>
+
+                  {savedCVList.length > 1 && (
+                    <select
+                      className="mt-2 p-2 border border-green-300 rounded text-sm bg-white text-gray-700"
+                      value={savedCV._id}
+                      onChange={(e) => {
+                        const selected = savedCVList.find(c => c._id === e.target.value);
+                        setSavedCV(selected);
+                      }}
+                    >
+                      {savedCVList.map(cv => (
+                        <option key={cv._id} value={cv._id}>
+                          {cv.cvName || "CV"} {cv.score ? `(${cv.score}% Match)` : ""} {cv === savedCVList[0] ? "(Best Match)" : ""}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </div>
               ) : (
                 <>
