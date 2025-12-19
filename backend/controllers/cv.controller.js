@@ -75,6 +75,23 @@ const saveCV = async (req, res) => {
   }
 };
 
+export const getCV = async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const cv = await CV.findOne({ userId });
+
+    if (!cv) {
+      return res.status(404).json({ success: false, message: "CV not found" });
+    }
+
+    res.status(200).json({ success: true, data: cv });
+  } catch (error) {
+    console.error("Get CV Error:", error);
+    res.status(500).json({ success: false, message: "Failed to fetch CV" });
+  }
+};
+
 export default {
   saveCV,
+  getCV,
 };

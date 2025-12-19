@@ -13,6 +13,7 @@ import {
   BookmarkPlus,
   Bookmark,
   BookmarkCheck,
+  FileText,
 } from "lucide-react";
 import axios from "axios";
 
@@ -167,6 +168,13 @@ export default function JobListings() {
               <BookmarkPlus className="w-4 h-4 mr-2" />
               <span>Saved Jobs</span>
             </button>
+            <button
+              onClick={() => navigate("/user/cv-builder")}
+              className="flex items-center px-4 py-2 text-white transition-colors bg-purple-600 rounded-lg shadow-sm hover:bg-purple-700"
+            >
+              <FileText className="w-4 h-4 mr-2" />
+              <span>CV Builder</span>
+            </button>
           </div>
         </div>
 
@@ -195,9 +203,8 @@ export default function JobListings() {
               Filters
               <ChevronDown
                 size={16}
-                className={`transition-transform ${
-                  showFilters ? "rotate-180" : ""
-                }`}
+                className={`transition-transform ${showFilters ? "rotate-180" : ""
+                  }`}
               />
             </button>
           </div>
@@ -313,73 +320,72 @@ export default function JobListings() {
             filters.workType.length > 0 ||
             filters.jobType.length > 0 ||
             filters.category.length > 0) && (
-            <div className="flex flex-wrap gap-2 mt-2">
-              {filters.status.map((item) => (
-                <span
-                  key={item}
-                  className="inline-flex items-center px-3 py-1 text-sm text-blue-700 rounded-full bg-blue-50"
-                >
-                  {item}
-                  <button
-                    onClick={() => toggleFilter("status", item)}
-                    className="ml-1 hover:text-blue-900"
+              <div className="flex flex-wrap gap-2 mt-2">
+                {filters.status.map((item) => (
+                  <span
+                    key={item}
+                    className="inline-flex items-center px-3 py-1 text-sm text-blue-700 rounded-full bg-blue-50"
                   >
-                    <X size={14} />
-                  </button>
-                </span>
-              ))}
-              {filters.workType.map((item) => (
-                <span
-                  key={item}
-                  className="inline-flex items-center px-3 py-1 text-sm text-green-700 rounded-full bg-green-50"
-                >
-                  {item}
-                  <button
-                    onClick={() => toggleFilter("workType", item)}
-                    className="ml-1 hover:text-green-900"
+                    {item}
+                    <button
+                      onClick={() => toggleFilter("status", item)}
+                      className="ml-1 hover:text-blue-900"
+                    >
+                      <X size={14} />
+                    </button>
+                  </span>
+                ))}
+                {filters.workType.map((item) => (
+                  <span
+                    key={item}
+                    className="inline-flex items-center px-3 py-1 text-sm text-green-700 rounded-full bg-green-50"
                   >
-                    <X size={14} />
-                  </button>
-                </span>
-              ))}
-              {filters.jobType.map((item) => (
-                <span
-                  key={item}
-                  className="inline-flex items-center px-3 py-1 text-sm text-purple-700 rounded-full bg-purple-50"
-                >
-                  {item}
-                  <button
-                    onClick={() => toggleFilter("jobType", item)}
-                    className="ml-1 hover:text-purple-900"
+                    {item}
+                    <button
+                      onClick={() => toggleFilter("workType", item)}
+                      className="ml-1 hover:text-green-900"
+                    >
+                      <X size={14} />
+                    </button>
+                  </span>
+                ))}
+                {filters.jobType.map((item) => (
+                  <span
+                    key={item}
+                    className="inline-flex items-center px-3 py-1 text-sm text-purple-700 rounded-full bg-purple-50"
                   >
-                    <X size={14} />
-                  </button>
-                </span>
-              ))}
-              {filters.category.map((item) => (
-                <span
-                  key={item}
-                  className="inline-flex items-center px-3 py-1 text-sm text-orange-700 rounded-full bg-orange-50"
-                >
-                  {item}
-                  <button
-                    onClick={() => toggleFilter("category", item)}
-                    className="ml-1 hover:text-orange-900"
+                    {item}
+                    <button
+                      onClick={() => toggleFilter("jobType", item)}
+                      className="ml-1 hover:text-purple-900"
+                    >
+                      <X size={14} />
+                    </button>
+                  </span>
+                ))}
+                {filters.category.map((item) => (
+                  <span
+                    key={item}
+                    className="inline-flex items-center px-3 py-1 text-sm text-orange-700 rounded-full bg-orange-50"
                   >
-                    <X size={14} />
-                  </button>
-                </span>
-              ))}
-            </div>
-          )}
+                    {item}
+                    <button
+                      onClick={() => toggleFilter("category", item)}
+                      className="ml-1 hover:text-orange-900"
+                    >
+                      <X size={14} />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
         </div>
 
         {/* Search results count when searching */}
         {searchTerm && (
           <div className="mb-4 text-sm text-gray-600">
             {`Found ${filteredJobs.length}
-              ${
-                filteredJobs.length === 1 ? "job" : "jobs"
+              ${filteredJobs.length === 1 ? "job" : "jobs"
               } for "${searchTerm}"`}
           </div>
         )}
@@ -397,11 +403,10 @@ export default function JobListings() {
                 .map((job) => (
                   <div
                     key={job._id}
-                    className={`bg-white rounded-lg border ${
-                      job.status === "Open"
-                        ? "border-gray-200"
-                        : "border-gray-200 opacity-75"
-                    } overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-200`}
+                    className={`bg-white rounded-lg border ${job.status === "Open"
+                      ? "border-gray-200"
+                      : "border-gray-200 opacity-75"
+                      } overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-200`}
                   >
                     <div className="p-6">
                       <div className="flex items-start justify-between">
@@ -430,11 +435,10 @@ export default function JobListings() {
 
                             <div className="flex flex-wrap gap-3">
                               <span
-                                className={`inline-flex items-center text-xs px-2.5 py-1 rounded-full ${
-                                  job.status === "Open"
-                                    ? "bg-green-50 text-green-700"
-                                    : "bg-gray-100 text-gray-600"
-                                }`}
+                                className={`inline-flex items-center text-xs px-2.5 py-1 rounded-full ${job.status === "Open"
+                                  ? "bg-green-50 text-green-700"
+                                  : "bg-gray-100 text-gray-600"
+                                  }`}
                               >
                                 {job.status}
                               </span>

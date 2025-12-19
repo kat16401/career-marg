@@ -36,7 +36,7 @@ export const router = createBrowserRouter([
   { path: "job-details/:id", element: <JobDetails /> },
   { path: "/login", element: <Login /> },
   { path: "/signup", element: <Signup /> },
-  { path: "/user/cv-bulder", element: <CVBuilder /> },
+  { path: "/user/cv-builder", element: <CVBuilder /> },
   { path: "/user-profile-card", element: <UserProfileCard /> },
   {
     path: "/admin-dashboard",

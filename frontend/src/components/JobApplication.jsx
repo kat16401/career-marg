@@ -20,12 +20,23 @@ const JobApplication = () => {
     message: "",
   });
   const [fileName, setFileName] = useState("");
+  const [savedCV, setSavedCV] = useState(null);
+  const [useSavedCV, setUseSavedCV] = useState(false);
 
   useEffect(() => {
     // Get userId from localStorage
     const storedUserId = localStorage.getItem("UUID");
     if (storedUserId) {
       setUserId(storedUserId);
+      // Fetch Saved CV
+      fetch(`http://localhost:9000/api/user/cv/${storedUserId}`)
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.success && data.data) {
+            setSavedCV(data.data);
+          }
+        })
+        .catch((err) => console.log("Error fetching CV", err));
     } else {
       // Redirect to login if no userId found
       navigate("/login", { state: { returnUrl: location.pathname } });
@@ -72,10 +83,10 @@ const JobApplication = () => {
     setStatus({ type: null, message: "" });
 
     // Validate form
-    if (!formData.pdf) {
+    if (!useSavedCV && !formData.pdf) {
       setStatus({
         type: "error",
-        message: "Please upload your resume/CV",
+        message: "Please upload your resume/CV or select Saved CV",
       });
       setLoading(false);
       return;
@@ -86,10 +97,17 @@ const JobApplication = () => {
     form.append("fullName", formData.fullName);
     form.append("email", formData.email);
     form.append("phone", formData.phone);
-    form.append("pdf", formData.pdf);
+
+    if (useSavedCV && savedCV) {
+      form.append("cvId", savedCV._id);
+    } else if (formData.pdf) {
+      form.append("pdf", formData.pdf);
+    }
+
     form.append("jobId", job._id);
     form.append("recruiterId", job.recruiter); // Add recruiterId from the job
 
+    // ... existing fetch logic
     try {
       const res = await fetch("http://localhost:9000/api/job-application", {
         method: "POST",
@@ -97,6 +115,7 @@ const JobApplication = () => {
       });
 
       const data = await res.json();
+
 
       if (res.ok) {
         setStatus({
@@ -155,11 +174,10 @@ const JobApplication = () => {
         {/* Status message */}
         {status.type && (
           <div
-            className={`mx-6 mt-6 p-4 rounded-lg flex items-start ${
-              status.type === "success"
-                ? "bg-green-50 text-green-700 border border-green-200"
-                : "bg-red-50 text-red-700 border border-red-200"
-            }`}
+            className={`mx-6 mt-6 p-4 rounded-lg flex items-start ${status.type === "success"
+              ? "bg-green-50 text-green-700 border border-green-200"
+              : "bg-red-50 text-red-700 border border-red-200"
+              }`}
           >
             {status.type === "success" ? (
               <Check className="h-5 w-5 mr-2 flex-shrink-0 mt-0.5" />
@@ -230,52 +248,76 @@ const JobApplication = () => {
             </div>
 
             <div>
-              <label className="block mb-1 text-sm font-medium text-gray-700">
-                Resume/CV (PDF) <span className="text-red-500">*</span>
-              </label>
-              <div className="flex items-center mt-1">
-                <label className="flex items-center justify-center flex-1 p-3 transition-colors border-2 border-gray-300 border-dashed rounded-lg cursor-pointer hover:border-blue-400">
-                  <input
-                    type="file"
-                    accept=".pdf"
-                    className="sr-only"
-                    onChange={handleFileChange}
-                    required={!fileName}
-                  />
-                  <FileText className="w-6 h-6 mr-2 text-gray-400" />
-                  <span className="text-gray-500">
-                    {fileName
-                      ? fileName
-                      : "Upload your resume (PDF only, max 50MB)"}
-                  </span>
+              <div className="flex justify-between items-center mb-2">
+                <label className="block text-sm font-medium text-gray-700">
+                  Resume/CV <span className="text-red-500">*</span>
                 </label>
-                {fileName && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFormData({ ...formData, pdf: null });
-                      setFileName("");
-                    }}
-                    className="p-2 ml-2 text-gray-400 hover:text-gray-600"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
+                {savedCV && (
+                  <label className="flex items-center space-x-2 text-sm text-blue-600 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={useSavedCV}
+                      onChange={(e) => setUseSavedCV(e.target.checked)}
+                      className="rounded text-blue-600 focus:ring-blue-500"
+                    />
+                    <span>Use Profile CV</span>
+                  </label>
                 )}
               </div>
-              <p className="mt-2 text-xs text-gray-500">
-                Only PDF files up to 50MB are accepted.
-              </p>
+
+              {useSavedCV && savedCV ? (
+                <div className="p-3 border-2 border-green-200 bg-green-50 rounded-lg flex items-center text-green-700">
+                  <FileText className="w-5 h-5 mr-2" />
+                  <span>
+                    Using Saved CV: {savedCV.personalInfo?.title || "My CV"}
+                  </span>
+                </div>
+              ) : (
+                <>
+                  <div className="flex items-center mt-1">
+                    <label className="flex items-center justify-center flex-1 p-3 transition-colors border-2 border-gray-300 border-dashed rounded-lg cursor-pointer hover:border-blue-400">
+                      <input
+                        type="file"
+                        accept=".pdf"
+                        className="sr-only"
+                        onChange={handleFileChange}
+                        required={!fileName && !useSavedCV}
+                      />
+                      <FileText className="w-6 h-6 mr-2 text-gray-400" />
+                      <span className="text-gray-500">
+                        {fileName
+                          ? fileName
+                          : "Upload your resume (PDF only, max 50MB)"}
+                      </span>
+                    </label>
+                    {fileName && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFormData({ ...formData, pdf: null });
+                          setFileName("");
+                        }}
+                        className="p-2 ml-2 text-gray-400 hover:text-gray-600"
+                      >
+                        <X className="w-5 h-5" />
+                      </button>
+                    )}
+                  </div>
+                  <p className="mt-2 text-xs text-gray-500">
+                    Only PDF files up to 50MB are accepted.
+                  </p>
+                </>
+              )}
             </div>
 
             <div className="pt-4">
               <button
                 type="submit"
                 disabled={loading}
-                className={`w-full py-3 px-4 rounded-lg font-medium text-white ${
-                  loading
-                    ? "bg-blue-400 cursor-not-allowed"
-                    : "bg-blue-600 hover:bg-blue-700"
-                } transition-colors flex items-center justify-center`}
+                className={`w-full py-3 px-4 rounded-lg font-medium text-white ${loading
+                  ? "bg-blue-400 cursor-not-allowed"
+                  : "bg-blue-600 hover:bg-blue-700"
+                  } transition-colors flex items-center justify-center`}
               >
                 {loading ? (
                   <>

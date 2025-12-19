@@ -27,7 +27,7 @@ const JobApplicants = () => {
     location: "",
     sortBy: "newest",
   });
-  const [expandedApplicant, setExpandedApplicant] = useState(null);
+  const [selectedCV, setSelectedCV] = useState(null);
 
   useEffect(() => {
     fetchApplicants();
@@ -61,6 +61,7 @@ const JobApplicants = () => {
   // Get unique values for filters
   const filterOptions = jobApplicants.reduce(
     (acc, applicant) => {
+      // ... same logic
       if (
         applicant.jobId?.title &&
         !acc.jobTitles.includes(applicant.jobId.title)
@@ -130,6 +131,8 @@ const JobApplicants = () => {
         return new Date(a.createdAt) - new Date(b.createdAt);
       } else if (filters.sortBy === "name") {
         return a.fullName.localeCompare(b.fullName);
+      } else if (filters.sortBy === "match") {
+        return (b.matchScore || 0) - (a.matchScore || 0);
       }
       return 0;
     });
@@ -156,6 +159,75 @@ const JobApplicants = () => {
       filters.workType !== "" ||
       filters.jobType !== "" ||
       filters.location !== ""
+    );
+  };
+
+  const CVModal = ({ cv, onClose }) => {
+    if (!cv) return null;
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4 overflow-y-auto">
+        <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+          <div className="flex justify-between items-center p-4 border-b">
+            <h2 className="text-xl font-bold text-gray-800">Applicant CV</h2>
+            <button onClick={onClose} className="text-gray-500 hover:text-gray-700">
+              <IoMdClose size={24} />
+            </button>
+          </div>
+          <div className="p-6">
+            <div className="mb-6">
+              <h1 className="text-2xl font-bold">{cv.personalInfo.name}</h1>
+              <p className="text-lg text-gray-600">{cv.personalInfo.title}</p>
+              <div className="text-sm text-gray-500 mt-2">
+                <p>{cv.personalInfo.email} | {cv.personalInfo.phone}</p>
+                <p>{cv.personalInfo.location}</p>
+                <p>{cv.personalInfo.summary}</p>
+              </div>
+            </div>
+
+            {cv.experience?.length > 0 && (
+              <div className="mb-4">
+                <h3 className="font-bold text-lg border-b pb-1 mb-2">Experience</h3>
+                {cv.experience.map((exp, i) => (
+                  <div key={i} className="mb-3">
+                    <div className="flex justify-between font-semibold">
+                      <span>{exp.position}</span>
+                      <span className="text-sm text-gray-500">{exp.duration}</span>
+                    </div>
+                    <p className="text-blue-600 font-medium">{exp.company}</p>
+                    <p className="text-gray-700 text-sm mt-1">{exp.description}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {cv.education?.length > 0 && (
+              <div className="mb-4">
+                <h3 className="font-bold text-lg border-b pb-1 mb-2">Education</h3>
+                {cv.education.map((edu, i) => (
+                  <div key={i} className="mb-2">
+                    <div className="flex justify-between font-semibold">
+                      <span>{edu.degree}</span>
+                      <span className="text-sm text-gray-500">{edu.year}</span>
+                    </div>
+                    <p>{edu.institution}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {cv.skills?.length > 0 && (
+              <div className="mb-4">
+                <h3 className="font-bold text-lg border-b pb-1 mb-2">Skills</h3>
+                <div className="flex flex-wrap gap-2">
+                  {cv.skills.map(s => (
+                    <span key={s} className="bg-gray-100 px-2 py-1 rounded text-sm">{s}</span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
     );
   };
 
@@ -228,6 +300,7 @@ const JobApplicants = () => {
 
   return (
     <div className="min-h-screen bg-gray-50">
+      {selectedCV && <CVModal cv={selectedCV} onClose={() => setSelectedCV(null)} />}
       <div className="px-4 py-8 mx-auto max-w-7xl">
         {/* Header */}
         <motion.div
@@ -311,6 +384,7 @@ const JobApplicants = () => {
                 className="w-full px-4 py-2 pl-10 text-sm bg-white border border-gray-200 rounded-lg outline-none appearance-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               >
                 <option value="">All Work Types</option>
+                {/* ... existing options */}
                 {filterOptions.workTypes.map((type) => (
                   <option key={type} value={type}>
                     {type}
@@ -321,6 +395,7 @@ const JobApplicants = () => {
 
             {/* Location */}
             <div className="relative">
+              {/* ... location select */}
               <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
                 <FaMapMarkerAlt className="text-gray-400" />
               </div>
@@ -351,6 +426,7 @@ const JobApplicants = () => {
                 <option value="newest">Newest First</option>
                 <option value="oldest">Oldest First</option>
                 <option value="name">Name A-Z</option>
+                <option value="match">Highest Match</option>
               </select>
             </div>
           </div>
@@ -382,6 +458,7 @@ const JobApplicants = () => {
             animate={{ opacity: 1 }}
             className="p-8 text-center bg-white rounded-lg shadow-xs"
           >
+            {/* ... no results */}
             <div className="inline-flex items-center justify-center w-16 h-16 mb-4 text-gray-400 bg-gray-100 rounded-full">
               <FaFilter className="w-8 h-8" />
             </div>
@@ -412,8 +489,13 @@ const JobApplicants = () => {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.2 }}
-                  className="overflow-hidden transition-shadow bg-white border border-gray-100 rounded-lg shadow-sm hover:shadow-md"
+                  className="overflow-hidden transition-shadow bg-white border border-gray-100 rounded-lg shadow-sm hover:shadow-md relative"
                 >
+                  {applicant.matchScore > 0 && (
+                    <div className="absolute top-0 right-0 p-2 bg-green-100 text-green-800 text-xs font-bold rounded-bl-lg z-10">
+                      {applicant.matchScore}% Match
+                    </div>
+                  )}
                   <div className="p-5 border-b border-gray-100">
                     <div className="flex items-start justify-between">
                       <div>
@@ -513,15 +595,25 @@ const JobApplicants = () => {
                     </AnimatePresence>
 
                     <div className="flex pt-4 mt-4 space-x-3 border-t border-gray-100">
-                      <a
-                        href={`http://localhost:9000${applicant.pdf}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center justify-center flex-grow gap-2 px-4 py-2 text-sm text-white transition-colors bg-blue-600 rounded-md hover:bg-blue-700"
-                      >
-                        <FaFileAlt />
-                        View Resume
-                      </a>
+                      {applicant.cvId ? (
+                        <button
+                          onClick={() => setSelectedCV(applicant.cvId)}
+                          className="flex items-center justify-center flex-grow gap-2 px-4 py-2 text-sm text-white transition-colors bg-purple-600 rounded-md hover:bg-purple-700"
+                        >
+                          <FaFileAlt />
+                          View System CV
+                        </button>
+                      ) : (
+                        <a
+                          href={`http://localhost:9000${applicant.pdf}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center justify-center flex-grow gap-2 px-4 py-2 text-sm text-white transition-colors bg-blue-600 rounded-md hover:bg-blue-700"
+                        >
+                          <FaFileAlt />
+                          View Resume
+                        </a>
+                      )}
 
                       <button
                         className="flex items-center justify-center p-2 text-gray-700 transition-colors border border-gray-200 rounded-md hover:bg-gray-50"

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   FileText,
   Briefcase,
@@ -13,6 +13,7 @@ import {
 import axios from "axios";
 
 const CVBuilder = () => {
+  const [userId, setUserId] = useState(null);
   const [selectedFormat, setSelectedFormat] = useState("modern");
   const [cvData, setCvData] = useState({
     personalInfo: {
@@ -31,8 +32,56 @@ const CVBuilder = () => {
     certifications: [""],
   });
 
-  console.log("CV Data:", cvData);
-  console.log("Selected Format:", selectedFormat);
+  useEffect(() => {
+    const storedUserId = localStorage.getItem("UUID");
+    if (storedUserId) {
+      setUserId(storedUserId);
+      fetchCV(storedUserId);
+    }
+  }, []);
+
+  const fetchCV = async (id) => {
+    try {
+      const response = await axios.get(
+        `http://localhost:9000/api/user/cv/${id}`
+      );
+      if (response.data.success) {
+        const { personalInfo, experience, education, skills, certifications, format } = response.data.data;
+        setCvData({
+          personalInfo: personalInfo || {},
+          experience: experience && experience.length ? experience : [{ company: "", position: "", duration: "", description: "" }],
+          education: education && education.length ? education : [{ institution: "", degree: "", year: "", details: "" }],
+          skills: skills && skills.length ? skills : [""],
+          certifications: certifications && certifications.length ? certifications : [""],
+        });
+        if (format) setSelectedFormat(format);
+      }
+    } catch (error) {
+      console.log("No existing CV found, fetching user profile...");
+      fetchUserProfile(id);
+    }
+  };
+
+  const fetchUserProfile = async (id) => {
+    try {
+      const response = await axios.get(`http://localhost:9000/api/user/${id}`);
+      if (response.data) {
+        const user = response.data;
+        setCvData((prev) => ({
+          ...prev,
+          personalInfo: {
+            ...prev.personalInfo,
+            name: user.name || "",
+            email: user.email || "",
+            // phone: user.phone || "", // user model might differ
+            location: user.location || "",
+          },
+        }));
+      }
+    } catch (error) {
+      console.error("Error fetching user profile:", error);
+    }
+  };
 
   const handlePersonalInfoChange = (field, value) => {
     setCvData((prev) => ({
@@ -69,9 +118,13 @@ const CVBuilder = () => {
   };
 
   const submitCV = async () => {
+    if (!userId) {
+      alert("Please login first");
+      return;
+    }
     try {
       const payload = {
-        userId: "123456", // 🔴 replace with real logged-in userId
+        userId,
         format: selectedFormat,
         personalInfo: cvData.personalInfo,
         experience: cvData.experience,
@@ -422,31 +475,28 @@ const CVBuilder = () => {
               <div className="grid grid-cols-3 gap-3">
                 <button
                   onClick={() => setSelectedFormat("modern")}
-                  className={`p-3 rounded-lg border-2 transition ${
-                    selectedFormat === "modern"
-                      ? "border-blue-600 bg-blue-50"
-                      : "border-gray-300"
-                  }`}
+                  className={`p-3 rounded-lg border-2 transition ${selectedFormat === "modern"
+                    ? "border-blue-600 bg-blue-50"
+                    : "border-gray-300"
+                    }`}
                 >
                   <div className="text-sm font-medium">Modern</div>
                 </button>
                 <button
                   onClick={() => setSelectedFormat("classic")}
-                  className={`p-3 rounded-lg border-2 transition ${
-                    selectedFormat === "classic"
-                      ? "border-blue-600 bg-blue-50"
-                      : "border-gray-300"
-                  }`}
+                  className={`p-3 rounded-lg border-2 transition ${selectedFormat === "classic"
+                    ? "border-blue-600 bg-blue-50"
+                    : "border-gray-300"
+                    }`}
                 >
                   <div className="text-sm font-medium">Classic</div>
                 </button>
                 <button
                   onClick={() => setSelectedFormat("creative")}
-                  className={`p-3 rounded-lg border-2 transition ${
-                    selectedFormat === "creative"
-                      ? "border-blue-600 bg-blue-50"
-                      : "border-gray-300"
-                  }`}
+                  className={`p-3 rounded-lg border-2 transition ${selectedFormat === "creative"
+                    ? "border-blue-600 bg-blue-50"
+                    : "border-gray-300"
+                    }`}
                 >
                   <div className="text-sm font-medium">Creative</div>
                 </button>
