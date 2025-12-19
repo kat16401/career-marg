@@ -2,15 +2,23 @@ import Application from "../models/jobapplication.model.js";
 import Notification from "../models/notification.model.js";
 import User from "../models/user.model.js";
 import Job from "../models/job.model.js";
+import CV from "../models/cv.model.js";
 import fs from "fs";
 import path from "path";
 
 export const createApplication = async (req, res) => {
   try {
-    const { userId, fullName, email, phone, jobId } = req.body;
+    const { userId, fullName, email, phone, jobId, cvId } = req.body;
 
     if (!userId || !fullName || !email || !phone || !jobId) {
       return res.status(400).json({ message: "All fields are required" });
+    }
+
+    // Require either a PDF upload OR a cvId
+    if (!req.file && !cvId) {
+      return res
+        .status(400)
+        .json({ message: "Please upload a resume or select a saved CV." });
     }
 
     const job = await Job.findById(jobId);
@@ -25,12 +33,52 @@ export const createApplication = async (req, res) => {
         .json({ message: "You have already applied for this job" });
     }
 
+    let matchScore = 0;
+    if (cvId) {
+      const cv = await CV.findById(cvId);
+      if (cv) {
+        // Simple Algorithm for Match Score
+        const jobText = (
+          job.title +
+          " " +
+          job.requirements +
+          " " +
+          job.responsibilities +
+          " " +
+          job.aboutJob
+        ).toLowerCase();
+
+        const cvText = (
+          (cv.skills ? cv.skills.join(" ") : "") +
+          " " +
+          (cv.experience ? cv.experience.map(e => e.description + " " + e.position).join(" ") : "") +
+          " " +
+          (cv.personalInfo?.summary || "")
+        ).toLowerCase();
+
+        const jobTokens = jobText.split(/\W+/).filter(token => token.length > 3);
+        const cvTokens = new Set(cvText.split(/\W+/).filter(token => token.length > 3));
+
+        let matches = 0;
+        jobTokens.forEach(token => {
+          if (cvTokens.has(token)) matches++;
+        });
+
+        if (jobTokens.length > 0) {
+          matchScore = Math.round((matches / jobTokens.length) * 100);
+          if (matchScore > 100) matchScore = 100;
+        }
+      }
+    }
+
     const newApplication = new Application({
       userId,
       fullName,
       email,
       phone,
-      pdf: `/uploads/applications/${req.file.filename}`,
+      pdf: req.file ? `/uploads/applications/${req.file.filename}` : undefined,
+      cvId: cvId || undefined,
+      matchScore,
       isApplied: true,
       jobId,
       recruiterId: job.recruiter,
@@ -144,6 +192,7 @@ export const getApplicationsByRecruiterId = async (req, res) => {
     const applications = await Application.find({ recruiterId })
       .populate("jobId", "title companyAddress workType jobType")
       .populate("userId", "name email profilePicture skills")
+      .populate("cvId")
       .sort({ createdAt: -1 });
 
     res.status(200).json(applications);

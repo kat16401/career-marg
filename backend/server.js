@@ -10,6 +10,7 @@ import categoryRoutes from "./routes/category.routes.js";
 import jobApplicationRoutes from "./routes/jobapplication.routes.js";
 import savedJobRoutes from "./routes/savedjob.routes.js";
 import recruiterApplicationRoutes from "./routes/recruiterapplication.routes.js";
+import cvBuilder from "./routes/cv.routes.js";
 import path from "path";
 
 dotenv.config();
@@ -36,6 +37,7 @@ app.use("/api/categories", categoryRoutes);
 app.use("/api/job-application", jobApplicationRoutes);
 app.use("/api/saved-jobs", savedJobRoutes);
 app.use("/api/recruiter-applications", recruiterApplicationRoutes);
+app.use("/api/user", cvBuilder);
 
 const PORT = process.env.PORT || 9000;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
