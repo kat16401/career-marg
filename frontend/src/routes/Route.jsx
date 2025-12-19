@@ -28,6 +28,7 @@ import Jobs from "../pages/Jobs";
 import BrowseJobs from "../pages/jobseeker/BrowseJobs";
 import JProfile from "../pages/recruiter/JProfile";
 import EditJobForm from "../pages/recruiter/EditJobForm";
+import CVBuilder from "../components/CVBuilder";
 
 export const router = createBrowserRouter([
   { path: "/", element: <Home /> },
@@ -35,6 +36,7 @@ export const router = createBrowserRouter([
   { path: "job-details/:id", element: <JobDetails /> },
   { path: "/login", element: <Login /> },
   { path: "/signup", element: <Signup /> },
+  { path: "/user/cv-bulder", element: <CVBuilder /> },
   { path: "/user-profile-card", element: <UserProfileCard /> },
   {
     path: "/admin-dashboard",

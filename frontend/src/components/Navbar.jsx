@@ -33,6 +33,10 @@ const Navbar = () => {
     setMobileMenuOpen(!mobileMenuOpen);
   };
 
+  const handleCVBuilderClick = () => {
+    navigate("/user/cv-bulder");
+  };
+
   return (
     <nav
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
@@ -101,6 +105,12 @@ const Navbar = () => {
                     className="px-5 py-2 font-medium text-white transition-colors bg-blue-600 rounded-full hover:bg-blue-700"
                   >
                     Login
+                  </button>
+                  <button
+                    onClick={handleCVBuilderClick}
+                    className="px-5 py-2 font-medium text-white transition-colors bg-blue-600 rounded-full hover:bg-blue-700"
+                  >
+                    CV Builder
                   </button>
                 </div>
               )}
